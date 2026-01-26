@@ -1,0 +1,60 @@
+# test.yml - OAuth integration test configuration
+
+oauth:
+  client:
+    id: "${OAUTH_CLIENT_ID:-replace_with_client_id}"
+    secret: "${OAUTH_CLIENT_SECRET:-replace_with_client_secret}"
+    redirect_uri: "https://localhost/callback"
+  endpoints:
+    authorization_url: "https://auth.example.com/authorize"
+    token_url: "https://auth.example.com/token"
+    revoke_url: "https://auth.example.com/revoke"
+  scopes:
+    - openid
+    - profile
+    - email
+
+test_settings:
+  timeout_seconds: 10
+  retry:
+    max_attempts: 3
+    backoff_seconds: 2
+  logging:
+    level: info
+    file: "./test.log"
+
+tests:
+  - name: "authorization_code_flow"
+    description: "Acquire authorization code, exchange for access token"
+    request:
+      flow: "authorization_code"
+      simulate_user_consent: true
+      auth_request:
+        response_type: "code"
+        scope: "openid profile email"
+        state: "test_state"
+    expected:
+      token_type: "Bearer"
+      access_token_present: true
+      id_token_present: true
+      http_status: 200
+
+  - name: "client_credentials_flow"
+    description: "Obtain token using client credentials"
+    request:
+      flow: "client_credentials"
+      grant_type: "client_credentials"
+      scope: "openid"
+    expected:
+      access_token_present: true
+      http_status: 200
+
+  - name: "refresh_token_flow"
+    description: "Refresh an expired access token using refresh_token"
+    request:
+      flow: "refresh_token"
+      grant_type: "refresh_token"
+      refresh_token: "placeholder_refresh_token"
+    expected:
+      access_token_present: true
+      http_status: 200
